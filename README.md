@@ -1,14 +1,13 @@
 # dotfiles
 
-Shalin's shell environment for macOS and intertubin dev pods.
+Shalin's shell environment for macOS and Linux development hosts.
 
 ## How it works
 
-intertubin clones this repo to `/root/dotfiles` on pod start and runs
-`bootstrap.sh` (see the `REPO_FOR_DOTFILES` env var it sets). `bootstrap.sh`
-installs base apt packages, switches the login shell to zsh, then runs
-`install.sh`. Everything is idempotent and guarded so a failure never kills
-the pod.
+A new host clones this repository and runs `bootstrap.sh`. The bootstrap
+installs base apt packages on Linux, switches the login shell to zsh, then
+runs `install.sh`. Everything is idempotent and guarded so a failure never
+kills the host.
 
 `install.sh` symlinks each config into `$HOME` and installs the toolchain.
 Rust tools are compiled from source with full optimizations (release +
@@ -21,7 +20,10 @@ compile-heavy steps.
 ```
 bootstrap.sh   entry point (apt base + chsh zsh + install.sh)
 install.sh     symlinks + toolchain install, idempotent
+overlay.sh     optional private overlay sync + installer
 shell/         .zshrc, .zshenv, .zprofile, .profile, secret template
+ssh/           pinned GitHub SSH host keys
+tests/         shell self-checks
 starship/      prompt config (zmx session segment)
 git/           .gitconfig + global ignore
 jj/            jujutsu config
@@ -43,7 +45,7 @@ AGENTS.md).
 
 ## Tools
 
-| Tool | Source on pod |
+| Tool | Source on Linux |
 |---|---|
 | eza, zoxide, starship, ripgrep, fd, just, jj, numbat, markless, tuicr | compiled via cargo (full opts) |
 | zmx | GitHub release binary |
@@ -62,7 +64,8 @@ AGENTS.md).
 | bun | official installer (bun.sh/install) into `~/.local/opt/bun` |
 | nteract | official installer (sh.nteract.io) into `~/.local/share/nteract` |
 | herdr | official installer (herdr.dev/install.sh); config symlinked; plugins: shalinkpatel/zoetrope (pi-capable fork of furkankly/zoetrope), plannotator/herdr-annotate (full); pi-capable zoe built via cargo from the fork |
-| fzf, jq, htop, zsh, git | apt (base) |
+| rex | official tarball installer |
+| gh, fzf, jq, htop, zsh, git | apt (base) |
 
 On macOS the same config files are symlinked; most tool installs are left to
 Homebrew (cargo builds and Linux binaries are skipped by an OS check). pi and
@@ -81,20 +84,14 @@ which drops a Node 24 LTS binary from nodejs.org into `~/.local/opt/node`
 (ahead of an old apt or /usr/local node on PATH) unless the node on PATH
 is already new enough (e.g. Homebrew). Everything stays user-local — no sudo.
 
-- `pi/.pi/agent/settings.json` — theme, default provider/model, enabled
-  models, thinking level, and the installed-package manifest (`packages`).
-- `pi/.pi/agent/models.json` — custom providers (Baseten). The API key is
-  referenced as `$BASETEN_API_KEY`, so it resolves from `~/.profile.secret`
-  on each machine; no secrets live in this file.
-- `pi/.pi/agent/mcp.json` — pi's native MCP servers (runlayer-plugin;
-  symlinked to `~/.pi/agent/mcp.json`; sign in with `pi mcp login`).
+- `pi/.pi/agent/settings.json` — generic preferences and the installed-package
+  manifest (`packages`). Private providers, models, and MCP servers belong to
+  the optional overlay.
 
-Machine-local pi state is **not** symlinked or committed: `auth.json`
-(OAuth tokens / API keys), `models-store.json` (remote model metadata cache),
-and `sessions/`. Copy `pi/.pi/agent/auth.json.example` to
-`~/.pi/agent/auth.json` and fill in credentials, or run `/login` in pi to
-populate it. `~/.pi/agent/` is created on first pi run, so the symlinks
-resolve even on a fresh machine.
+Machine-local pi state is **not** committed: `auth.json` (OAuth tokens / API
+keys), `models-store.json` (remote model metadata cache), and `sessions/`.
+Run `/login` in pi to populate authentication. `~/.pi/agent/` is created on
+first pi run, so configuration symlinks resolve even on a fresh machine.
 
 ### Pi packages
 
@@ -116,8 +113,7 @@ provisions (`install_golang` + `install_pi_packages`: clone, build
 pi-permissions <- pi-runner <- pi-ri chain, register each adapter with pi):
 
 - `../../dev/repos/pi-packages/seek/pi` — web search + source retrieval
-- `../../dev/repos/pi-packages/pi-compaction-b` — its model allowlist
-  mirrors `enabledModels`
+- `../../dev/repos/pi-packages/pi-compaction-b` — compaction support
 - `../../dev/repos/pi-packages/pi-knowledge` — memory + tasks; keyword
   search works out of the box, semantic search needs QMD +
   `PI_KNOWLEDGE_QMD_INDEX`
@@ -132,9 +128,7 @@ pi-permissions <- pi-runner <- pi-ri chain, register each adapter with pi):
 - `../../dev/repos/pi-packages/pi-herdr` — `/fork` and `/clone` open new
   Herdr tabs; no-op outside Herdr
 
-pi-perf is installed directly (`git:github.com/shalinkpatel/pi-perf`) and
-pinned in the repo as a submodule. patchwork is a submodule too but is a
-private repo — not installed here.
+pi-perf is installed directly (`git:github.com/shalinkpatel/pi-perf`).
 
 Other local-path packages are
 machine-specific — keep those in project settings (`.pi/settings.json`).
@@ -148,20 +142,8 @@ there.
 
 ### MCP servers
 
-MCP servers are pi-native (`/mcp`, `pi mcp`). The shared config is
-`pi/.pi/agent/mcp.json` (symlinked to `~/.pi/agent/mcp.json`).
-
-The only server is **`runlayer-plugin`**, Runlayer's unified plugin proxy at
-`https://baseten.runlayer.com/mcp` — it fronts the workspace's connected apps
-(Slack, Gmail, Drive, and the rest) behind `search_tools` / `execute_tool`, so
-one server replaces a per-app list. The file sets `"imports": []` deliberately
-so `runlayer-plugin` is pi's only MCP server; pi would otherwise pick up
-servers from other configs (Codex, Claude Code, Claude Desktop, and others).
-
-No OAuth entry is needed for this endpoint. (The previous `runlayer` entry —
-the workspace admin API behind `.../api/v1/proxy/<uuid>/mcp` — was removed;
-that server manages servers/policies/users rather than executing connector
-tools.)
+MCP servers are pi-native (`/mcp`, `pi mcp`). Work-specific server
+configuration lives only in the private overlay.
 
 ## AGENTS.md (user-level agent instructions)
 
@@ -181,18 +163,31 @@ the dotfiles repo itself.)
 
 ## Secrets
 
-`BASETEN_API_KEY` and anything sensitive goes in `~/.profile.secret`, which
-`~/.profile` sources at the end. That file is gitignored — copy
-`shell/.profile.secret.example` to `$HOME/.profile.secret` and fill it in.
-It is never committed.
+Secrets go in `~/.profile.secret`, which `~/.profile` sources at the end.
+That file is gitignored — copy `shell/.profile.secret.example` to
+`$HOME/.profile.secret` and fill it in. It is never committed.
 
-## First-time setup on a pod
+## Private overlay
 
-The pod runs as root with `$HOME=/root` on a persistent hostPath volume, so
-this only needs to happen once:
+The optional `shalinkpatel/dotfiles-private` repository holds machine-specific
+configuration that does not belong in this public repository. Its name is
+public; its contents and credentials are not.
 
+On macOS, `install.sh` uses existing GitHub CLI authentication. On a Linux
+host with a read-only deploy key mounted at
+`/run/secrets/dotfiles-overlay/id_ed25519`, it uses that key and the pinned
+GitHub host keys in `ssh/github_known_hosts`. Without either form of access,
+setup skips the overlay without prompting. Existing checkouts are updated
+with `git pull --ff-only`; a failed update leaves the checkout usable.
+
+Set `DOTFILES_OVERLAY_SKIP=1` to disable overlay sync and installation for one
+run. The `DOTFILES_OVERLAY_*` variables support test and nonstandard paths.
+
+## Checks
+
+```bash
+bash -n bootstrap.sh install.sh overlay.sh
+bash tests/overlay_test.sh
 ```
-intertubin pods create --dotfiles shalinkpatel/dotfiles
-# then drop your real secrets in:
-cp shell/.profile.secret.example ~/.profile.secret && $EDITOR ~/.profile.secret
-```
+
+Run both on macOS and Linux after changing setup behavior.

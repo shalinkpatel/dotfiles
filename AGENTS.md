@@ -6,9 +6,9 @@ without the user's explicit approval for the specific operation and target.
 The same rule applies to service-account configuration, roles, permissions,
 scopes, and access policies, and to changing which credentials a service uses.
 
-Shared service accounts, especially **FDE Internal** and **Model APIs**, are
-production-sensitive. Never use them for experiments, credential resets, or
-"fixes" that could affect other users or services without explicit approval.
+Shared service accounts are production-sensitive. Never use them for
+experiments, credential resets, or "fixes" that could affect other users or
+services without explicit approval.
 
 Before any such change:
 1. Identify the exact account, environment, and resource by name or identifier
@@ -35,18 +35,18 @@ When working on a repository, do your work in a worktree rather than directly in
 `$WORKSPACE_ROOT` (default `$HOME/dev`, e.g. `~/dev`; override per machine,
 e.g. `/workspace`) is organized under two roots:
 
-- `$WORKSPACE_ROOT/repos/` — main checkouts (baseten, dynamo, ...). Clone new repos here.
+- `$WORKSPACE_ROOT/repos/` — main checkouts. Clone new repos here.
 - `$WORKSPACE_ROOT/workspaces/<feature>/` — workspaces grouped by session or
   feature. Each `<feature>` folder holds the worktree for every repo that
   feature touches, so multi-repo work (or several trees of one repo) stays in
   one place. Create one with
   `cd $WORKSPACE_ROOT/repos/<repo> && jj workspace add --name <feature> $WORKSPACE_ROOT/workspaces/<feature>/<repo>`.
-  A feature spanning dotfiles and baseten looks like:
+  A feature spanning two repositories looks like:
 
   ```
   $WORKSPACE_ROOT/workspaces/my-feature/
   ├── dotfiles/   # jj workspace (name: my-feature) of the dotfiles repo
-  └── baseten/    # jj workspace (name: my-feature) of the baseten repo
+  └── repo-two/   # jj workspace (name: my-feature) of the second repo
   ```
 
   Need a second tree of the same repo within one feature? Give it a distinct

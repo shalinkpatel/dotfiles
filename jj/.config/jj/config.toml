@@ -2,4 +2,4 @@
 
 [user]
 name = "Shalin Patel"
-email = "shalin.patel@baseten.co"
+# user.email is machine-specific; the optional private overlay supplies it.
