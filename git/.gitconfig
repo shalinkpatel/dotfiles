@@ -1,8 +1,7 @@
 [user]
-	email = shalin.patel@baseten.co
 	name = Shalin Patel
-[url "git@github.com:basetenlabs/rcli.git"]
-	insteadOf = https://github.com/basetenlabs/rcli.git
+[include]
+	path = ~/.gitconfig.local
 [filter "lfs"]
 	required = true
 	clean = git-lfs clean -- %f
@@ -10,7 +9,7 @@
 	process = git-lfs filter-process
 [credential "https://github.com"]
 	helper = 
-	helper = !/opt/homebrew/bin/gh auth git-credential
+	helper = !gh auth git-credential
 [credential "https://gist.github.com"]
 	helper = 
-	helper = !/opt/homebrew/bin/gh auth git-credential
+	helper = !gh auth git-credential

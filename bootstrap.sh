@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Entry point run by intertubin on first pod start (and safe to re-run by hand).
-# Installs base packages, makes zsh the login shell, then delegates to
-# install.sh. Every step is guarded so a failure never kills the pod.
+# First-boot entry point, also safe to re-run by hand. Installs base packages,
+# makes zsh the login shell, then delegates to install.sh. Every step is
+# guarded so a failure never kills the host.
 set -uo pipefail
 
 DOTFILES_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -18,7 +18,7 @@ if [ "$(uname -s)" = "Linux" ] && command -v apt-get >/dev/null 2>&1; then
   # build is too old for --zsh/--bash/--with-shell; install.sh puts a modern
   # fzf in ~/.local/bin (which precedes /usr/bin on PATH).
   $SUDO apt-get install -y -qq \
-    git curl wget unzip zsh jq htop \
+    git gh curl wget unzip zsh jq htop \
     build-essential pkg-config libssl-dev ca-certificates \
     >/dev/null || echo "WARN: base package install incomplete"
 

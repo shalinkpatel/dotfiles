@@ -1,24 +1,6 @@
 {
-  "defaultModel": "auto-baseten-internal-dogfooding",
-  "defaultProvider": "baseten-harness",
   "defaultThinkingLevel": "high",
-  "enabledModels": [
-    "baseten/deepseek-ai/DeepSeek-V4.1-Flash-1017-Fast",
-    "baseten/deepseek-ai/DeepSeek-V4.1-Flash-1017",
-    "baseten-harness/moonshotai/kimi-k3-1-pro--baseten",
-    "baseten-harness/anthropic/claude-fable-5-2--anthropic",
-    "baseten-harness/anthropic/claude-opus-5-5--anthropic",
-    "baseten-harness/anthropic/claude-sonnet-5-5--anthropic",
-    "baseten-harness/openai/gpt-6-2-sol--openai",
-    "baseten-harness/openai/gpt-6-2-astra--openai",
-    "baseten-harness/auto-baseten-internal-dogfooding",
-    "baseten-harness/zai-org/glm-5-3-flash--baseten",
-    "baseten-harness/zai-org/glm-5-3-fast--baseten",
-    "baseten-harness/moonshotai/kimi-k3--baseten",
-    "baseten-harness/google/gemini-4-carbon--vertex",
-    "baseten-harness/google/gemini-4-neon--vertex"
-  ],
-  "lastChangelogVersion": "1.6.0",
+  "lastChangelogVersion": "1.5.2",
   "packages": [
     "npm:@dietrichgebert/ponytail",
     "git:github.com/shalinkpatel/pi-perf",

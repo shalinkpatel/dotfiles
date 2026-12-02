@@ -21,9 +21,6 @@ export BABASHKA_VERSION="1.13.219"
 export ELIXIR_LS_VERSION="0.31.1"
 export CLOJURE_LSP_VERSION="2026.07.06-14.34.19"
 export JAVA_VERSION="21"
-# Model-performance dev pod name (no dots — k8s rejects them). Used by
-# gpu-dev/runbooks/vultr-dev-env/{deploy,pod-ssh-setup}.sh
-export MODEL_PERFORMANCE_USER="shalin"
 # Root of the dev layout: $WORKSPACE_ROOT/repos + $WORKSPACE_ROOT/workspaces.
 # Defaults to $HOME/dev; override per machine (e.g. WORKSPACE_ROOT=/workspace
 # on dev pods) via ~/.profile.secret or the container env.
@@ -32,5 +29,6 @@ export WORKSPACE_ROOT="${WORKSPACE_ROOT:-$HOME/dev}"
 # ENVS
 . "$HOME/.cargo/env"
 
-# Secrets live in ~/.profile.secret (gitignored). See .profile.secret.example.
+# Non-secret machine-local additions, then secrets. Neither file is tracked.
+[ -f "$HOME/.profile.local" ] && . "$HOME/.profile.local"
 [ -f "$HOME/.profile.secret" ] && . "$HOME/.profile.secret"

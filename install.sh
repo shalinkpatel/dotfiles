@@ -11,6 +11,9 @@ BACKUP_SUFFIX="bak.$(date +%Y%m%d%H%M%S)"
 OS="$(uname -s)"
 ARCH="$(uname -m)"
 
+# shellcheck disable=SC1091
+. "$DOTFILES_DIR/overlay.sh"
+
 # ~/.local/bin is where this script's user-local tools land; make sure it's on
 # PATH even when the invoking shell hasn't sourced ~/.profile yet.
 export PATH="$HOME/.local/bin:$PATH"
@@ -31,6 +34,11 @@ link_path() {
 
   if [ -L "$target_path" ] && [ "$(readlink "$target_path")" = "$source_path" ]; then
     info "Already linked: $target_path"
+    return 0
+  fi
+
+  if overlay_owns_target "$target_path"; then
+    info "Overlay managed: $target_path"
     return 0
   fi
 
@@ -75,6 +83,47 @@ go_asset_arch() {
 }
 
 # --- toolchain ------------------------------------------------------------
+
+install_gh() {
+  if command -v gh >/dev/null 2>&1; then
+    info "gh already installed: $(gh --version 2>/dev/null | head -1)"
+    return 0
+  fi
+  if [ "$OS" = "Darwin" ] && command -v brew >/dev/null 2>&1; then
+    brew install gh || return 1
+  elif [ "$OS" != "Linux" ]; then
+    info "Install GitHub CLI, then rerun this script"
+    return 1
+  fi
+  command -v gh >/dev/null 2>&1 || {
+    info "gh is unavailable; install it and rerun this script"
+    return 1
+  }
+}
+
+install_rex() {
+  if command -v rex >/dev/null 2>&1; then
+    info "rex already installed"
+    return 0
+  fi
+  if [ "$OS" = "Darwin" ]; then
+    info "Install Rex for Mac, then rerun this script"
+    return 1
+  fi
+  if [ "$OS" != "Linux" ]; then
+    info "Skipping rex on $OS"
+    return 0
+  fi
+  info "Installing rex"
+  fetch https://pkgs.superlogical.com/rex/install.sh | sh -s -- --tarball || return 1
+  if command -v rex >/dev/null 2>&1; then
+    mkdir -p "$HOME/.local/bin"
+    install -m 0755 "$(command -v rex)" "$HOME/.local/bin/rex"
+  else
+    info "WARN: rex installed but not on PATH"
+    return 1
+  fi
+}
 
 install_rust() {
   if command -v cargo >/dev/null 2>&1; then
@@ -278,39 +327,6 @@ install_claude() {
     info "claude installed via npm: $(claude --version 2>/dev/null | head -1 || true)"
   else
     info "WARN: claude installed but not on PATH"
-  fi
-}
-
-install_baseten() {
-  # Baseten CLI. pi's baseten-harness provider and the deploy/ssh workflows
-  # both call it; 1.5.0 is the pinned floor. Homebrew (macOS and Linux) is the
-  # vendor's own channel; anything older is upgraded rather than left in place.
-  local want="1.5.0"
-  if command -v baseten >/dev/null 2>&1; then
-    local cur
-    cur="$(baseten --version 2>/dev/null | awk '{print $1}' | sed 's/^v//')"
-    if [ -n "$cur" ] && [ "$(printf '%s\n' "$cur" "$want" | sort -V | tail -1)" = "$cur" ]; then
-      info "baseten $cur is new enough"
-      return 0
-    fi
-    info "baseten is older than $want; upgrading"
-  fi
-  if ! command -v brew >/dev/null 2>&1; then
-    info "Homebrew unavailable; install the baseten CLI $want manually (brew install baseten)"
-    return 1
-  fi
-  info "Installing baseten CLI $want via Homebrew"
-  brew tap basetenlabs/baseten >/dev/null 2>&1 || true
-  if command -v baseten >/dev/null 2>&1; then
-    brew upgrade baseten >/dev/null 2>&1 || brew install baseten >/dev/null 2>&1 || true
-  else
-    brew install baseten >/dev/null 2>&1 || true
-  fi
-  if command -v baseten >/dev/null 2>&1; then
-    info "baseten installed: $(baseten --version 2>/dev/null | head -1)"
-  else
-    info "WARN: baseten CLI install failed"
-    return 1
   fi
 }
 
@@ -885,6 +901,8 @@ install_clojure_lsp() {
 # --- main -----------------------------------------------------------------
 
 main() {
+  overlay_sync || info "WARN: private overlay sync failed"
+
   # Dev layout root — create the repos/ + workspaces/ roots so the convention
   # holds even before the shell config (which also defines WORKSPACE_ROOT) is live.
   mkdir -p "$WORKSPACE_ROOT/repos" "$WORKSPACE_ROOT/workspaces"
@@ -911,17 +929,10 @@ main() {
     link_path "$DOTFILES_DIR/zed/.config/zed/settings.json" "$HOME/.config/zed/settings.json"
   fi
 
-  # Pi (coding agent). settings.json and models.json are portable (the
-  # Baseten API key is referenced via $BASETEN_API_KEY, which comes from
-  # ~/.profile.secret). settings.json also holds the installed-package
-  # manifest ("packages"), so pi installs track in git and pi auto-installs
-  # missing packages on startup. mcp.json registers pi's native MCP servers
-  # (runlayer-plugin). auth.json (OAuth tokens/API keys),
-  # models-store.json (remote model cache) and sessions/ are machine-local
-  # and intentionally not linked — see pi/.pi/agent/auth.json.example.
+  # Pi (coding agent). The shared settings hold generic preferences and the
+  # installed-package manifest. Private providers, models, and MCP servers are
+  # owned by the optional overlay. Auth and sessions remain machine-local.
   link_path "$DOTFILES_DIR/pi/.pi/agent/settings.json" "$HOME/.pi/agent/settings.json"
-  link_path "$DOTFILES_DIR/pi/.pi/agent/models.json" "$HOME/.pi/agent/models.json"
-  link_path "$DOTFILES_DIR/pi/.pi/agent/mcp.json" "$HOME/.pi/agent/mcp.json"
 
   # Pi-package configs that live outside the pi package manifest: ponytail
   # reads ~/.config/ponytail/config.json (defaultMode), pi-caveman reads
@@ -949,6 +960,7 @@ main() {
   link_path "$DOTFILES_DIR/AGENTS.md" "$HOME/.pi/agent/AGENTS.md"
 
   # Toolchain
+  install_gh || info "WARN: gh install failed"
   install_rust || info "WARN: rust install failed"
   install_uv || info "WARN: uv install failed"
 
@@ -973,6 +985,7 @@ main() {
   install_zmx_picker || info "WARN: zmx-picker install failed"
   install_helix || info "WARN: helix install failed"
   install_fastfetch || info "WARN: fastfetch install failed"
+  install_rex || info "WARN: rex install failed"
 
   # Languages + dev deps (LSPs). Order matters: erlang before elixir, java
   # before clojure, elixir before elixir-ls.
@@ -993,7 +1006,7 @@ main() {
   install_nteract || info "WARN: nteract install failed"
   install_herdr || info "WARN: herdr install failed"
   install_claude || info "WARN: claude install failed"
-  install_baseten || info "WARN: baseten CLI install failed"
+  overlay_install || info "WARN: private overlay install failed"
 
   info ""
   info "Install complete."
