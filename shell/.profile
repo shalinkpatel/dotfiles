@@ -32,3 +32,15 @@ export WORKSPACE_ROOT="${WORKSPACE_ROOT:-$HOME/dev}"
 # Non-secret machine-local additions, then secrets. Neither file is tracked.
 [ -f "$HOME/.profile.local" ] && . "$HOME/.profile.local"
 [ -f "$HOME/.profile.secret" ] && . "$HOME/.profile.secret"
+
+# Dev pod keyring, so the baseten CLI can cache its Grid token instead of
+# minting one per call (pi resolves that command per request behind a 10s
+# timeout). Detached behind a non-blocking lock: a login shell must never wait
+# on it. See shell/dev-pod-keyring for why a locked keyring is not good enough.
+if [ "$(id -u)" = 0 ] && [ -d /var/run/secrets/kubernetes.io ] &&
+  [ -x "$HOME/.local/bin/dev-pod-keyring" ]; then
+  if [ ! -S /run/user/0/bus ] || ! pgrep -x gnome-keyring-d >/dev/null 2>&1; then
+    ( flock -n 9 || exit 0; exec "$HOME/.local/bin/dev-pod-keyring" ) \
+      9>>"$HOME/.cache/dev-pod-keyring.lock" >/dev/null 2>&1 &
+  fi
+fi

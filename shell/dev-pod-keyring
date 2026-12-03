@@ -1,0 +1,54 @@
+#!/bin/bash
+# Start a Secret Service keyring on a dev pod so the baseten CLI can cache its
+# 4h Grid token. Without it, every `baseten grid token` mints a fresh token
+# over the network, and pi resolves that command per request with a 10s
+# timeout, so requests fail whenever a mint is slow.
+#
+# A keyring that exists but is LOCKED is worse than none: the CLI then stops
+# falling back to the plaintext credential and fails with "no OAuth credential
+# found". So only an unlocked, byte-round-tripping collection counts as up.
+#
+# Idempotent and non-blocking: daemons start with our lock fd (9) closed.
+set -u
+
+BUS_ADDR=unix:path=/run/user/0/bus
+export DBUS_SESSION_BUS_ADDRESS=$BUS_ADDR
+
+[ "$(id -u)" = 0 ] || exit 0
+mkdir -p /run/user/0 && chmod 700 /run/user/0
+
+# A store/lookup round trip succeeds only on an unlocked collection.
+probe() {
+  local v="dev-pod-keyring-$$"
+  printf '%s' "$v" | secret-tool store --label=dev-pod-keyring pi-keyring-probe probe >/dev/null 2>&1 || return 1
+  [ "$(secret-tool lookup pi-keyring-probe probe 2>/dev/null)" = "$v" ] || return 1
+  secret-tool clear pi-keyring-probe probe >/dev/null 2>&1
+}
+
+if [ ! -S /run/user/0/bus ]; then
+  # A daemon can outlive its deleted socket; clear strays on our address.
+  pkill -f "dbus-daemon --session --address=$BUS_ADDR" 2>/dev/null
+  dbus-daemon --session --address="$BUS_ADDR" --fork 9>&-
+fi
+
+# Probe only when a daemon already runs: probing a dead service would let
+# D-Bus activate a locked one.
+if pgrep -x gnome-keyring-d >/dev/null && command -v secret-tool >/dev/null && probe; then
+  exit 0
+fi
+
+pkill -x gnome-keyring-d 2>/dev/null
+if ! command -v gnome-keyring-daemon >/dev/null || ! command -v secret-tool >/dev/null; then
+  { apt-get update -qq && apt-get install -yqq --no-install-recommends gnome-keyring libsecret-tools; } \
+    </dev/null 9>&-
+fi
+# --unlock with a password creates the default `login` collection and keeps it
+# unlocked; without it the CLI cannot read its credential.
+printf '\n' | gnome-keyring-daemon --unlock --components=secrets --daemonize 9>&-
+
+for _ in $(seq 20); do probe && exit 0; sleep 0.5; done
+# Leave no locked daemon behind: the CLI falls back to the plaintext credential
+# when no keyring answers, but fails outright when a locked one does.
+pkill -x gnome-keyring-d 2>/dev/null
+echo "dev-pod-keyring: keyring did not come up unlocked; removed it" >&2
+exit 1
