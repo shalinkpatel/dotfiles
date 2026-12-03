@@ -98,6 +98,15 @@ When asked to reply to something:
 3. Wait for explicit approval before sending. "Go ahead" or "send it" is
    approval; silence, "here's a draft", or a suggested reply is not.
 
+# Work Log (Waterworks)
+
+Log work with `ww_log` only when it is significant: an opened or merged PR, a
+completed optimization or investigation campaign, a lasting infrastructure or
+process change, or a decision worth a paper trail. Do not log routine progress
+— individual file edits, exploratory queries, failed attempts, or intermediate
+steps of an ongoing task. When in doubt, do not log; the ledger and knowledge
+base already cover durable facts.
+
 # Times and Time Zones
 
 Show times to Shalin in Pacific time (PST/PDT, `America/Los_Angeles`) by default,
