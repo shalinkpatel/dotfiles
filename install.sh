@@ -914,6 +914,10 @@ main() {
   link_path "$DOTFILES_DIR/shell/.bashrc" "$HOME/.bashrc"
   link_path "$DOTFILES_DIR/shell/.profile" "$HOME/.profile"
 
+  # Pod keyring bootstrap (see shell/.profile): the baseten CLI caches its Grid
+  # token there, and pi resolves that command on every request.
+  link_path "$DOTFILES_DIR/shell/dev-pod-keyring" "$HOME/.local/bin/dev-pod-keyring"
+
   # Prompt + editors
   link_path "$DOTFILES_DIR/starship/.config/starship.toml" "$HOME/.config/starship.toml"
   link_path "$DOTFILES_DIR/helix/.config/helix/config.toml" "$HOME/.config/helix/config.toml"
