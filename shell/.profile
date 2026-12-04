@@ -36,11 +36,12 @@ export WORKSPACE_ROOT="${WORKSPACE_ROOT:-$HOME/dev}"
 # Dev pod keyring, so the baseten CLI can cache its Grid token instead of
 # minting one per call (pi resolves that command per request behind a 10s
 # timeout). Detached behind a non-blocking lock: a login shell must never wait
-# on it. See shell/dev-pod-keyring for why a locked keyring is not good enough.
+# on it. .zshenv sources this file, so it runs in every zsh; the marker test
+# keeps a healthy shell from forking, and `disown` suppresses the job notice.
+# See shell/dev-pod-keyring for why a locked keyring is not good enough.
 if [ "$(id -u)" = 0 ] && [ -d /var/run/secrets/kubernetes.io ] &&
-  [ -x "$HOME/.local/bin/dev-pod-keyring" ]; then
-  if [ ! -S /run/user/0/bus ] || ! pgrep -x gnome-keyring-d >/dev/null 2>&1; then
-    ( flock -n 9 || exit 0; exec "$HOME/.local/bin/dev-pod-keyring" ) \
-      9>>"$HOME/.cache/dev-pod-keyring.lock" >/dev/null 2>&1 &
-  fi
+  [ -x "$HOME/.local/bin/dev-pod-keyring" ] &&
+  [ ! -f /run/user/0/keyring.healthy ]; then
+  ( flock -n 9 || exit 0; exec "$HOME/.local/bin/dev-pod-keyring" ) \
+    9>>"$HOME/.cache/dev-pod-keyring.lock" >/dev/null 2>&1 & disown 2>/dev/null
 fi

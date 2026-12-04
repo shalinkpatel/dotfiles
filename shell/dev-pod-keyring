@@ -16,6 +16,10 @@ export DBUS_SESSION_BUS_ADDRESS=$BUS_ADDR
 
 [ "$(id -u)" = 0 ] || exit 0
 mkdir -p /run/user/0 && chmod 700 /run/user/0
+# Touched only when the collection is proven usable; the shell hook tests just
+# this file, so a healthy shell forks nothing. /run is tmpfs, so a pod restart
+# clears it and the next shell bootstraps again.
+HEALTHY=/run/user/0/keyring.healthy
 
 # A store/lookup round trip succeeds only on an unlocked collection.
 probe() {
@@ -31,9 +35,16 @@ if [ ! -S /run/user/0/bus ]; then
   dbus-daemon --session --address="$BUS_ADDR" --fork 9>&-
 fi
 
-# Probe only when a daemon already runs: probing a dead service would let
-# D-Bus activate a locked one.
-if pgrep -x gnome-keyring-d >/dev/null && command -v secret-tool >/dev/null && probe; then
+# Is anything already answering for org.freedesktop.secrets? Asking the bus for
+# the name owner never D-Bus-activates the service (which would come up locked).
+has_owner() {
+  dbus-send --session --print-reply --dest=org.freedesktop.DBus \
+    /org/freedesktop/DBus org.freedesktop.DBus.GetNameOwner \
+    string:org.freedesktop.secrets >/dev/null 2>&1
+}
+
+if command -v secret-tool >/dev/null && has_owner && probe; then
+  touch "$HEALTHY"
   exit 0
 fi
 
@@ -46,9 +57,10 @@ fi
 # unlocked; without it the CLI cannot read its credential.
 printf '\n' | gnome-keyring-daemon --unlock --components=secrets --daemonize 9>&-
 
-for _ in $(seq 20); do probe && exit 0; sleep 0.5; done
+for _ in $(seq 20); do probe && { touch "$HEALTHY"; exit 0; }; sleep 0.5; done
 # Leave no locked daemon behind: the CLI falls back to the plaintext credential
 # when no keyring answers, but fails outright when a locked one does.
+rm -f "$HEALTHY"
 pkill -x gnome-keyring-d 2>/dev/null
 echo "dev-pod-keyring: keyring did not come up unlocked; removed it" >&2
 exit 1
