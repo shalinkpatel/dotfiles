@@ -6,6 +6,7 @@
     "git:github.com/shalinkpatel/pi-perf",
     "npm:pi-caveman",
     "npm:@monotykamary/pi-math",
+    "npm:pi-daybreak-param",
     "../../dev/repos/pi-packages/seek/pi",
     "../../dev/repos/pi-packages/pi-compaction-b",
     "../../dev/repos/pi-packages/pi-knowledge",
