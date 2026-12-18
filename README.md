@@ -107,7 +107,7 @@ needed after `install.sh`.
 - `pi list` shows what's installed; `pi update --extensions` refreshes them.
 
 Keep only `npm:`/`git:` sources in the shared manifest. The exceptions are
-the local-path packages from Stelath/pi-packages, which `install.sh`
+the local-path packages from basetenlabs/korte-pi (previously Stelath/pi-packages), which `install.sh`
 provisions (`install_golang` + `install_pi_packages`: clone, build
 `seek/bin/seek` with Go >= 1.26, npm install + tsc build of the
 pi-permissions <- pi-runner <- pi-ri chain, register each adapter with pi):
@@ -127,6 +127,14 @@ pi-permissions <- pi-runner <- pi-ri chain, register each adapter with pi):
   model request (automatic naming off by default; `/auto-name` manual)
 - `../../dev/repos/pi-packages/pi-herdr` — `/fork` and `/clone` open new
   Herdr tabs; no-op outside Herdr
+- `../../dev/repos/pi-packages/pi-btw` — `/btw <question>` side questions
+  with the main chat's context, in an overlay that never enters the session
+- `../../dev/repos/pi-packages/pi-cache-watch` — prompt-cache reuse
+  estimates with dollar-gated footer hints and compaction suggestions
+- `../../dev/repos/pi-packages/pi-settings` — `/ext` hub with one settings
+  page per installed extension
+- `../../dev/repos/pi-packages/pi-spend` — `/spend` spend dashboard across
+  pi, Claude Code and Codex logs
 
 pi-perf is installed directly (`git:github.com/shalinkpatel/pi-perf`).
 
