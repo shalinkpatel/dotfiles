@@ -135,7 +135,12 @@ grok-mermaid 0.2.3:
   source. Known breaker: HTML entities in labels (`&lt;`) end the label early.
 - Rendering is skipped while streaming and in thinking blocks; judge the
   final message.
-- For math, use `$...$` / `$$...$$` in prose, not inside mermaid labels.
+- **Math: use `$$...$$` for inline math too, never `$...$`.** Omnigent's chat
+  UI renders markdown with remark-math configured `singleDollarTextMath: false`
+  (omnigent 0.26.0), so `$x$` comes out as literal `$x$`; `$$x$$` inside a
+  sentence renders as inline KaTeX, `$$` on its own lines renders display
+  math, and `\(...\)` is never supported (remark-math binds only `$`).
+  Not inside mermaid labels.
 
 Check a diagram before sending (prints its width and any warnings; `no
 diagram` means unsupported type):
@@ -144,3 +149,8 @@ diagram` means unsupported type):
 G=$(ls -d ~/.pi/agent/install/releases/*/node_modules/grok-mermaid | sort -V | tail -1)
 node --input-type=module -e "import {render} from '$G/dist/index.js'; import fs from 'fs'; const a = render(fs.readFileSync(0, 'utf8')); console.log(a ? 'width ' + a.width + ' warnings ' + JSON.stringify(a.warnings) : 'no diagram')" < diagram.mmd
 ```
+
+# Subagent Budgets
+
+Set a generous budget on `review` subagents: pass `budget_usd` of at least $10
+(more for a large diff) so the review finishes instead of stopping mid-way.
