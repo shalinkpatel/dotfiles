@@ -14,7 +14,11 @@
     "../../dev/repos/pi-packages/pi-ri",
     "../../dev/repos/pi-packages/pi-permissions",
     "../../dev/repos/pi-packages/pi-auto-name",
-    "../../dev/repos/pi-packages/pi-herdr"
+    "../../dev/repos/pi-packages/pi-herdr",
+    "../../dev/repos/pi-packages/pi-btw",
+    "../../dev/repos/pi-packages/pi-cache-watch",
+    "../../dev/repos/pi-packages/pi-settings",
+    "../../dev/repos/pi-packages/pi-spend"
   ],
   "pi-compaction-b": {
     "models": [

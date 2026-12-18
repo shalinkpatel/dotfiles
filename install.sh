@@ -534,9 +534,10 @@ install_golang() {
 }
 
 install_pi_packages() {
-  # pi-packages (Stelath) holds seek (web search + source retrieval:
-  # seek_search/seek_fetch/seek_read), pi-compaction-b, pi-knowledge,
-  # pi-runner and pi-ri. The shared settings.json manifest references them
+  # pi-packages (basetenlabs/korte-pi, formerly Stelath/pi-packages) holds seek
+  # (web search + source retrieval: seek_search/seek_fetch/seek_read),
+  # pi-compaction-b, pi-knowledge, pi-runner, pi-ri, pi-btw, pi-cache-watch,
+  # pi-settings and pi-spend. The shared settings.json manifest references them
   # as ../../dev/repos/pi-packages/<pkg> (relative to ~/.pi/agent), so the
   # checkout must be at $HOME/dev/repos/pi-packages. seek needs the Go
   # binary at seek/bin/seek — the adapter starts it on demand and never
@@ -544,8 +545,8 @@ install_pi_packages() {
   local repo="$HOME/dev/repos/pi-packages"
   if [ ! -d "$repo/.git" ]; then
     mkdir -p "$(dirname "$repo")"
-    info "Cloning Stelath/pi-packages to $repo"
-    git clone https://github.com/Stelath/pi-packages "$repo" || return 1
+    info "Cloning basetenlabs/korte-pi to $repo"
+    git clone https://github.com/basetenlabs/korte-pi "$repo" || return 1
   else
     info "pi-packages already cloned at $repo"
   fi
@@ -566,7 +567,7 @@ install_pi_packages() {
   # manifest already lists it (pi also auto-installs manifest entries on
   # startup, so a committed entry + built binary is enough). Do the same for
   # the rest are pure TS, no build step.
-  for pkg in seek/pi pi-compaction-b pi-knowledge pi-permissions pi-auto-name pi-herdr pi-runner pi-ri; do
+  for pkg in seek/pi pi-compaction-b pi-knowledge pi-permissions pi-auto-name pi-herdr pi-btw pi-cache-watch pi-settings pi-spend pi-runner pi-ri; do
     if pi list 2>/dev/null | grep -q "pi-packages/$pkg"; then
       info "pi package already registered: pi-packages/$pkg"
     else
