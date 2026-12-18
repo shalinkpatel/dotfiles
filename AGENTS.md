@@ -144,3 +144,8 @@ diagram` means unsupported type):
 G=$(ls -d ~/.pi/agent/install/releases/*/node_modules/grok-mermaid | sort -V | tail -1)
 node --input-type=module -e "import {render} from '$G/dist/index.js'; import fs from 'fs'; const a = render(fs.readFileSync(0, 'utf8')); console.log(a ? 'width ' + a.width + ' warnings ' + JSON.stringify(a.warnings) : 'no diagram')" < diagram.mmd
 ```
+
+# Subagent Budgets
+
+Set a generous budget on `review` subagents: pass `budget_usd` of at least $10
+(more for a large diff) so the review finishes instead of stopping mid-way.
