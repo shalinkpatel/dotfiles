@@ -947,6 +947,7 @@ main() {
   # Global extension (auto-discovered from ~/.pi/agent/extensions) that pins the
   # footer status order to pi-perf, ponytail, caveman.
   link_path "$DOTFILES_DIR/pi/.pi/agent/extensions/footer-status-order.ts" "$HOME/.pi/agent/extensions/footer-status-order.ts"
+  link_path "$DOTFILES_DIR/pi/.pi/agent/extensions/refusal-fallback.ts" "$HOME/.pi/agent/extensions/refusal-fallback.ts"
 
   # Waterworks adapter: lives in the ww checkout (project-local there), so link it
   # globally to let any pi session receive ww messages. Skipped until ww is cloned.
